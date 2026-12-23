@@ -12,6 +12,7 @@
   --accent-deep: #C43D31;
   --accent-soft: #FFEAE6;
   --ring-soft: rgba(255, 107, 94, .22);
+  --logo-coin: #E95244;
 
   --dark: #1A1D22;
   --ink: #1A1D22;
@@ -133,6 +134,7 @@
   --accent-soft: #37231F;
   --accent-deep: #FF9A8F;
   --ring-soft: rgba(255, 107, 94, .30);
+  --logo-coin: #FF9A8F;
 
   --btn-bg: #F2F5F8;
   --btn-ink: #141B24;

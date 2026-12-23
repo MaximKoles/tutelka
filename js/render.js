@@ -83,7 +83,7 @@ function renderTopbar() {
   tb.innerHTML = '<div class="topbar-inner">' +
     '<button type="button" class="brand" data-action="tab" data-tab="month" aria-label="Тютелька — на главную">' +
       '<span class="brand-mark">' + LOGO_SVG + '</span>' +
-      '<span class="brandcol"><span class="brand-word">Тютелька</span><span class="brand-tag">бюджет тютелька в тютельку</span></span>' +
+      '<span class="brandcol"><span class="brand-word">Тютелька</span><span class="brand-tag">чтобы всё сходилось</span></span>' +
     '</button>' +
     '<button type="button" class="icon-btn" data-action="open-settings" aria-label="Настройки">' + ICON.gear + '</button>' +
     '</div>';
@@ -162,7 +162,7 @@ function renderOnboarding() {
   }
 
   return '<div class="onboard"><div class="onboard-inner">' +
-    '<div class="onboard-brand"><div class="onboard-logo">' + LOGO_SVG + '</div><div class="onboard-word">Тютелька</div><div class="onboard-tag">бюджет тютелька в тютельку</div></div>' +
+    '<div class="onboard-brand"><div class="onboard-logo">' + LOGO_SVG + '</div><div class="onboard-word">Тютелька</div><div class="onboard-tag">чтобы всё сходилось</div></div>' +
     '<div class="onboard-card">' + card + '</div>' +
     '<div class="onboard-foot-copy">Бесплатно, без рекламы и регистрации.<br>Данные хранятся только на этом устройстве.</div>' +
     '</div></div>';
