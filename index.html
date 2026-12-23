@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F1F2F6">
+  <meta name="description" content="Тютелька — личный и семейный бюджет: план и факт по статьям, остаток, сбережения, история и аналитика. Бесплатно, без рекламы, данные только на устройстве.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Тютелька">
+  <title>Тютелька — бюджет тютелька в тютельку</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    /* Тема до первой отрисовки — без вспышки светлого экрана */
+    (function () {
+      try {
+        var raw = localStorage.getItem('tyutelka_v1');
+        var t = raw ? (JSON.parse(raw).settings || {}).theme : 'light';
+        if (!t) t = 'light';
+        var dark = t === 'dark' || (t === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) { document.documentElement.dataset.theme = 'light'; }
+    })();
+  </script>
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar" id="topbar"></header>
+
+    <main id="view" class="view" aria-live="polite"></main>
+
+    <div id="fab-dock" class="fab-dock" aria-hidden="true">
+      <div class="fab-inner">
+        <button type="button" class="fab fab-inc" data-action="add-op" data-type="income">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+          <span>Доход</span>
+        </button>
+        <button type="button" class="fab fab-exp" data-action="add-op" data-type="expense">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+          <span>Расход</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Основная навигация">
+      <div class="nav-inner">
+        <button type="button" class="nav-btn" data-tab="month">
+          <span class="tabc"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg></span><span class="nl">Месяц</span></span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="plan">
+          <span class="tabc"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M5 12h14M5 17.5h8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="17.5" cy="17.5" r="2.4" fill="currentColor"/></svg></span><span class="nl">План</span></span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="ops">
+          <span class="tabc"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h15M4.5 12h15M4.5 16.5h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/><circle cx="18" cy="16.5" r="2.2" fill="currentColor"/></svg></span><span class="nl">Операции</span></span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="analytics">
+          <span class="tabc"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M8.5 16v-4.5M13 16V8M17.5 16v-6.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" fill="none"/></svg></span><span class="nl">Аналитика</span></span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Шторка ввода операции -->
+  <div id="entry-overlay" class="overlay" hidden>
+    <div class="modal-card sheet entry-sheet" role="dialog" aria-modal="true" aria-labelledby="entry-title">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="entry-title">Новая операция</h2>
+        <button type="button" class="icon-btn" data-action="close-entry" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div class="entry-scroll">
+          <div class="seg-toggle" id="entry-type" role="tablist" aria-label="Тип операции">
+            <button type="button" class="seg seg-exp" data-entry-type="expense">Расход</button>
+            <button type="button" class="seg seg-inc" data-entry-type="income">Доход</button>
+          </div>
+
+          <label class="amount-field" for="entry-amount">
+            <input id="entry-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Сумма в рублях">
+            <span class="amount-cur">₽</span>
+          </label>
+          <div class="field-error" id="entry-error" role="alert" hidden></div>
+
+          <div class="field-label-row">
+            <span class="field-label">Статья</span>
+            <button type="button" class="link-btn" id="entry-add-cat-btn">＋ Своя статья</button>
+          </div>
+          <div id="entry-newcat-row" class="inline-add" hidden>
+            <input id="entry-newcat-input" type="text" maxlength="40" placeholder="Название статьи" autocomplete="off">
+            <button type="button" class="btn small primary" id="entry-newcat-save">Добавить</button>
+          </div>
+          <div id="entry-cats" class="chips wrap-chips" role="group" aria-label="Статья"></div>
+          <div class="field-hint">Можно не выбирать — операция попадёт в «Без категории».</div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Дата</span>
+              <input id="entry-date" type="date">
+            </label>
+            <label class="field" id="entry-member-field">
+              <span>Кто</span>
+              <select id="entry-member"></select>
+            </label>
+          </div>
+
+          <label class="field" style="margin-top:12px">
+            <span>Комментарий</span>
+            <input id="entry-comment" type="text" maxlength="160" placeholder="Необязательно" autocomplete="off">
+          </label>
+        </div>
+
+        <div class="entry-actions">
+          <button type="button" class="btn ghost danger" id="entry-delete" hidden>Удалить</button>
+          <button type="button" class="btn ghost" id="entry-duplicate" hidden>Дублировать</button>
+          <button type="button" class="btn primary" id="entry-save">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Универсальное модальное окно -->
+  <div id="modal-overlay" class="overlay" hidden>
+    <div class="modal-card" id="modal-card" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <input type="file" id="import-file" accept=".json,application/json" hidden>
+
+  <script src="js/core.js" defer></script>
+  <script src="js/render.js" defer></script>
+  <script src="js/actions.js" defer></script>
+</body>
+</html>
