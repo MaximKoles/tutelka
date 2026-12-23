@@ -664,8 +664,8 @@ async function checkUpdates() {
     } catch (e) {}
     if (remote && cmpVer(remote, APP_VERSION) > 0) {
       updateAvailable = remote;
-      if (st) { st.textContent = 'Доступна версия v' + remote + '. Нажмите «Обновить» — данные сохранятся.'; st.className = 'update-status ok'; }
-      if (btn) { btn.disabled = false; btn.textContent = 'Обновить'; }
+      if (st) { st.textContent = 'Доступна версия v' + remote + '. Нажмите «Обновить до v' + remote + '» — данные сохранятся.'; st.className = 'update-status ok'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Обновить до v' + remote; }
     } else {
       if (st) { st.textContent = 'У вас последняя версия — v' + APP_VERSION + '.'; st.className = 'update-status ok'; }
       if (btn) { btn.disabled = false; btn.textContent = 'Проверить обновления'; }

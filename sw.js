@@ -1,26 +1,33 @@
 /* Тютелька — service worker для установки и офлайна.
-   Навигация: сеть первая, офлайн — из кэша. Ассеты: кэш первый. */
-const CACHE = 'tyutelka-v1-4';
+   Навигация: сеть первая, офлайн — из кэша. Ассеты: кэш первый.
+   CSS и JS подключаются с версией (?v=...), поэтому после обновления
+   браузер не может отдать старую логику или старые стили из HTTP-кэша. */
+const CACHE = 'tyutelka-v1-5';
+const V = '1.5.0';
 const SHELL = [
   './',
   './index.html',
-  './styles.css',
-  './js/core.js',
-  './js/render.js',
-  './js/actions.js',
-  './manifest.webmanifest',
-  './favicon.svg',
-  './favicon-32.png',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png',
+  `./styles.css?v=${V}`,
+  `./js/core.js?v=${V}`,
+  `./js/render.js?v=${V}`,
+  `./js/actions.js?v=${V}`,
+  `./manifest.webmanifest?v=${V}`,
+  './favicon.svg?v=5',
+  './favicon-32.png?v=5',
+  './icon-192.png?v=5',
+  './icon-512.png?v=5',
+  './apple-touch-icon.png?v=5',
   './version.json'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => {
+        // Заново тянем оболочку из сети, не доверяя HTTP-кэшу браузера.
+        const requests = SHELL.map((url) => new Request(url, { cache: 'reload' }));
+        return cache.addAll(requests);
+      })
       .then(() => self.skipWaiting())
   );
 });
