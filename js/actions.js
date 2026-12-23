@@ -575,6 +575,7 @@ function handleImportFile(file) {
       render();
       window.scrollTo(0, 0);
       toast(S.started ? 'Данные восстановлены из копии' : 'Копия загружена');
+      try { pingActivity(); } catch (e) {}
     } catch (e) {
       toast('Не удалось прочитать копию — проверьте файл');
     } finally {
@@ -604,6 +605,7 @@ async function resetAllData() {
   render();
   window.scrollTo(0, 0);
   toast('Все данные очищены');
+  try { pingActivity(); } catch (e) {}
 }
 async function copyPhone() {
   let ok = false;
@@ -737,6 +739,7 @@ function finishOnboarding() {
   render();
   window.scrollTo(0, 0);
   toast('Готово! Заполните план или добавьте первую операцию');
+  try { pingActivity(); } catch (e) {}
 }
 
 /* ── План: точечные обновления без перерисовки ──────────────────────────── */
@@ -1240,6 +1243,7 @@ async function boot() {
       navigator.serviceWorker.register('./sw.js').catch(function () {});
     }
   } catch (e) {}
+  try { initActivityPing(); } catch (e) {}
 }
 
 boot();

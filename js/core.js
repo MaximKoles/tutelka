@@ -4,7 +4,7 @@
    Тютелька — ядро: константы, утилиты, состояние, расчёты
    ========================================================================== */
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const BUILD_DATE = '2026-12-23';
 const KEY = 'tyutelka_v1';
 const KEY_AT = 'tyutelka_v1_at';
@@ -611,4 +611,104 @@ function isStandalone() {
   try {
     return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   } catch (e) { return false; }
+}
+
+/* ── Анонимный счётчик активности ─────────────────────────────────────────
+   При открытии приложения (раз в день, а также сразу после завершения
+   онбординга или обновления версии) шлём на воркер tutelka-ping: случайный
+   ID установки, дни активности (включая офлайн-дни), версию, платформу,
+   режим (приложение или браузер) и признак, что бюджет настроен.
+   Суммы, операции, статьи, комментарии и члены семьи не отправляются.
+   Ошибки сети игнорируются — офлайн-работа приложения не меняется. */
+const PING_URL = 'https://tutelka-ping.maximkoles.workers.dev/ping';
+const PING_ID_KEY = 'tyutelka_install_id';
+const PING_DAYS_KEY = 'tyutelka_ping_days';
+const PING_SENT_KEY = 'tyutelka_ping_sent';
+const PING_SIG_KEY = 'tyutelka_ping_sig';
+
+function pingAllowed() {
+  return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+}
+function pingId() {
+  let id = '';
+  try { id = localStorage.getItem(PING_ID_KEY) || ''; } catch (e) {}
+  if (/^[a-z0-9]{16,40}$/.test(id)) return id;
+  id = '';
+  try { if (window.crypto && crypto.randomUUID) id = crypto.randomUUID().replace(/-/g, ''); } catch (e) {}
+  if (!id) {
+    const a = new Uint8Array(16);
+    try {
+      crypto.getRandomValues(a);
+      id = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    } catch (e) {}
+  }
+  if (!id) id = (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + '00000000').slice(0, 32).replace(/[^a-z0-9]/g, '');
+  try { localStorage.setItem(PING_ID_KEY, id); } catch (e) {}
+  return id;
+}
+function pingToday() {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function pingLoadDays() {
+  let a = [];
+  try { a = JSON.parse(localStorage.getItem(PING_DAYS_KEY) || '[]'); } catch (e) {}
+  if (!Array.isArray(a)) return [];
+  return a.filter(function (d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort();
+}
+function pingPlatform() {
+  try {
+    const ua = navigator.userAgent || '';
+    if (/iP(hone|od|ad)/.test(ua) || (ua.indexOf('Mac') >= 0 && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return 'desktop';
+  } catch (e) { return 'other'; }
+}
+function pingSetup() { return S && S.started ? 1 : 0; }
+let pingBusy = false, pingAgain = false;
+function pingActivity() {
+  if (!PING_URL || !pingAllowed()) return;
+  const today = pingToday();
+  const sig = [APP_VERSION, pingPlatform(), isStandalone() ? 'standalone' : 'browser', pingSetup()].join('|');
+  let sent = '', lastSig = '';
+  try { sent = localStorage.getItem(PING_SENT_KEY) || ''; lastSig = localStorage.getItem(PING_SIG_KEY) || ''; } catch (e) {}
+  let days = pingLoadDays();
+  /* Всё уже отправлено сегодня с теми же флагами — сеть не дёргаем. */
+  if (sent === today && lastSig === sig && !days.length) return;
+  if (days.indexOf(today) < 0) days.push(today);
+  days = days.filter(function (d, i, arr) { return arr.indexOf(d) === i; }).sort();
+  if (days.length > 31) days = days.slice(-31);
+  try { localStorage.setItem(PING_DAYS_KEY, JSON.stringify(days)); } catch (e) {}
+  if (navigator.onLine === false) return;
+  if (pingBusy) { pingAgain = true; return; }
+  pingBusy = true;
+  const payload = { id: pingId(), days: days, v: APP_VERSION, plat: pingPlatform(), mode: isStandalone() ? 'standalone' : 'browser', setup: pingSetup() };
+  const finish = function (status) {
+    pingBusy = false;
+    const ok = status >= 200 && status < 300;
+    /* 4xx (кроме 408/429) — ошибка запроса, повторять бессмысленно; сеть/5xx — оставляем дни до следующей попытки */
+    const rejected = status >= 400 && status < 500 && status !== 408 && status !== 429;
+    if (!ok && !rejected) return;
+    const left = pingLoadDays().filter(function (d) { return days.indexOf(d) < 0; });
+    try {
+      if (days.length) localStorage.setItem(PING_SENT_KEY, days[days.length - 1]);
+      localStorage.setItem(PING_SIG_KEY, sig);
+      localStorage.setItem(PING_DAYS_KEY, JSON.stringify(left));
+    } catch (e) {}
+    if (ok && left.length) setTimeout(pingActivity, 1500);
+    else if (pingAgain) { pingAgain = false; setTimeout(pingActivity, 300); }
+  };
+  try {
+    /* text/plain — «простой» CORS-запрос без preflight: воркер всё равно читает тело как JSON */
+    fetch(PING_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(payload), keepalive: true }).then(function (r) { finish(r ? r.status : 0); }).catch(function () { finish(0); });
+  } catch (e) { finish(0); }
+}
+function initActivityPing() {
+  if (!PING_URL || !pingAllowed()) return;
+  pingId();
+  pingActivity();
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') pingActivity(); });
+  window.addEventListener('online', pingActivity);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) pingActivity(); });
+  setInterval(function () { if (document.visibilityState === 'visible') pingActivity(); }, 15 * 60 * 1000);
 }
