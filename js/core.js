@@ -4,7 +4,7 @@
    Тютелька — ядро: константы, утилиты, состояние, расчёты
    ========================================================================== */
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const BUILD_DATE = '2026-12-23';
 const KEY = 'tyutelka_v1';
 const KEY_AT = 'tyutelka_v1_at';
