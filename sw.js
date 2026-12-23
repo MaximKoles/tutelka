@@ -1,6 +1,6 @@
 /* Тютелька — service worker для установки и офлайна.
    Навигация: сеть первая, офлайн — из кэша. Ассеты: кэш первый. */
-const CACHE = 'tyutelka-v1-3';
+const CACHE = 'tyutelka-v1-4';
 const SHELL = [
   './',
   './index.html',
